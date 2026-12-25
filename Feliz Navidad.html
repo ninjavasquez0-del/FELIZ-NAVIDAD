@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feliz Navidad</title>
+<meta name="claude:search" content="Tarjeta navideña animada en español, con un saludo general. Un árbol hecho de puntos de luz gira bajo la nieve con una estrella dorada, en tonos azul noche y oro. Al tocar la pantalla salen destellos.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#050a18;--marfil:#f5efe2;--oro:#e2c27d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--noche)}
+body{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--marfil);font-family:"Cormorant Garamond",Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header,main,footer{position:relative;pointer-events:none}
+header{padding:4vh 16px 0;animation:entra 2s .3s both}
+h1,p{margin:0}
+p{font:clamp(28px,min(9vw,6.5vh),56px)/1.2 "Pinyon Script",cursive;color:var(--oro)}
+h1{font-weight:500;font-size:clamp(40px,min(12vw,8vh),76px);line-height:1.05}
+main{flex:1;align-self:stretch}
+footer{max-width:32ch;padding:0 24px 4vh;font-style:italic;font-size:clamp(17px,2.5vh,22px);line-height:1.4;animation:entra 2s 1.4s both}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){header,footer{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<header><p>Con los mejores deseos</p><h1>Feliz Navidad</h1></header>
+<main></main>
+<footer>Que estas fiestas traigan paz y alegría a cada hogar, y que el año que llega venga lleno de momentos bonitos.</footer>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),area=document.querySelector('main');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,R=Math.random,TAU=Math.PI*2;
+function sprite(rgb){
+  const s=document.createElement('canvas');s.width=s.height=64;
+  const g=s.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  [[0,1],[.18,.85],[.45,.18],[1,0]].forEach(([p,a])=>r.addColorStop(p,`rgba(${rgb},${a})`));
+  g.fillStyle=r;g.fillRect(0,0,64,64);return s;
+}
+const verde=sprite('46,150,108'),menta=sprite('122,210,168'),oro=sprite('255,202,110'),luz=sprite('255,244,222'),rojo=sprite('235,82,94');
+const pts=[];
+const add=(h,a,r,img,s)=>pts.push({h,a,r,img,s,f:R()*TAU});
+const ancho=h=>(1-h)*(1-.4*(h*8%1));
+for(let i=0;i<1100;i++){const h=1-Math.sqrt(1-i/1100);add(h,i*2.39996,ancho(h)*(.55+.45*R()),R()<.7?verde:menta,6+R()*5)}
+for(let i=0;i<240;i++){const h=i/250;add(h,h*TAU*5,(1-h)*.96+.03,oro,6)}
+for(let i=0;i<34;i++){const h=R()*.85;add(h,i*2.4,ancho(h),i%3?luz:rojo,14)}
+let W,H,cx,base,th,tr,snow,sparks=[];
+function size(){
+  const d=Math.min(devicePixelRatio||1,2),a=area.getBoundingClientRect();
+  W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  cx=W/2;th=Math.max(80,Math.min(a.height-60,W*1.15,560));tr=Math.min(th*.37,W*.4);
+  base=a.top+(a.height+th)/2;
+  snow=Array.from({length:Math.min(220,W*H/3200|0)},()=>({x:R()*W,y:R()*H,z:R(),f:R()*TAU}));
+}
+function glow(img,px,py,s){x.drawImage(img,px-s,py-s,s*2,s*2)}
+function halo(y,r,alpha,flat){
+  x.save();x.translate(cx,y);x.scale(1,flat);
+  const g=x.createRadialGradient(0,0,0,0,0,r);
+  g.addColorStop(0,`rgba(226,190,120,${alpha})`);g.addColorStop(1,'rgba(226,190,120,0)');
+  x.fillStyle=g;x.fillRect(-r,-r,r*2,r*2);x.restore();
+}
+function draw(ms){
+  const t=ms/1000,k=th/420;
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;
+  const bg=x.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#050a18');bg.addColorStop(.65,'#0d1a38');bg.addColorStop(1,'#1b2a4e');
+  x.fillStyle=bg;x.fillRect(0,0,W,H);
+  halo(base-th*.4,th*.75,.14,1);halo(base,tr*1.6,.3,.2);
+  x.globalCompositeOperation='lighter';
+  for(const p of pts){
+    const a=p.a+t*.25,z=Math.sin(a);
+    const blink=p.img===verde||p.img===menta?1:.75+.25*Math.sin(t*2.5+p.f);
+    x.globalAlpha=(.58+.4*z)*blink;
+    glow(p.img,cx+Math.cos(a)*p.r*tr,base-p.h*th*.95+z*p.r*tr*.18,p.s*k*(.9+.2*z));
+  }
+  const sy=base-th*.95-6*k,pulse=k*(1+.08*Math.sin(t*2));
+  x.globalAlpha=1;glow(oro,cx,sy,40*pulse);
+  x.fillStyle='#fff1c9';x.beginPath();
+  for(let i=0;i<16;i++){const r=(i%2?3:i%4?9:22)*pulse,a=i*TAU/16;x.lineTo(cx+r*Math.sin(a),sy-r*Math.cos(a))}
+  x.fill();
+  for(const f of snow){
+    if(!calm){f.y+=.2+f.z*.7;f.x+=Math.sin(t*.7+f.f)*.2;if(f.y>H+8){f.y=-8;f.x=R()*W}}
+    x.globalAlpha=.25+f.z*.5;glow(luz,f.x,f.y,1.5+f.z*f.z*6);
+  }
+  sparks=sparks.filter(p=>p.l>0);
+  for(const p of sparks){
+    p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.03;p.l-=.014;
+    x.globalAlpha=Math.max(p.l,0);glow(oro,p.x,p.y,7);
+  }
+  if(!calm)requestAnimationFrame(draw);
+}
+c.addEventListener('pointerdown',e=>{
+  if(calm)return;
+  for(let i=0;i<36;i++){const a=R()*TAU,v=R()*3.5+.5;sparks.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1})}
+});
+size();
+new ResizeObserver(()=>{size();if(calm)draw(0)}).observe(area);
+if(!calm)requestAnimationFrame(draw);
+</script>
+</body>
+</html>
